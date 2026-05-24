@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Условные энтропии</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 32px 20px 48px;
+      font: 15px/1.55 "Times New Roman", Times, serif;
+      color: #111;
+      background: #fff;
+    }
+    main { max-width: 680px; margin: 0 auto; }
+    h1 {
+      font-size: 1.35rem;
+      font-weight: normal;
+      margin: 0 0 4px;
+      letter-spacing: 0.01em;
+    }
+    .meta {
+      font-size: 0.9rem;
+      color: #444;
+      margin-bottom: 28px;
+      border-bottom: 1px solid #000;
+      padding-bottom: 12px;
+    }
+    section { margin-bottom: 28px; }
+    h2 {
+      font-size: 1rem;
+      font-weight: bold;
+      margin: 0 0 10px;
+      text-transform: none;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      align-items: baseline;
+      margin-bottom: 14px;
+      font-size: 0.95rem;
+    }
+    .controls label { white-space: nowrap; }
+    input[type="number"], table.matrix input {
+      font: 14px/1.2 "Courier New", Courier, monospace;
+      border: 1px solid #000;
+      background: #fff;
+      padding: 3px 6px;
+    }
+    input[type="number"] { width: 48px; }
+    button {
+      font: inherit;
+      font-size: 0.92rem;
+      padding: 2px 0;
+      border: none;
+      background: none;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      color: #111;
+    }
+    button:hover { color: #000; }
+    button.em { font-weight: bold; text-decoration: none; border: 1px solid #000; padding: 4px 10px; }
+    table.matrix {
+      border-collapse: collapse;
+      margin: 10px 0;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 14px;
+    }
+    table.matrix th, table.matrix td {
+      border: 1px solid #000;
+      padding: 6px 10px;
+      text-align: center;
+    }
+    table.matrix th { font-family: "Times New Roman", Times, serif; font-weight: normal; }
+    table.matrix input {
+      width: 72px;
+      text-align: center;
+      border: none;
+      outline: none;
+    }
+    table.matrix input:focus { background: #f5f5f5; }
+    .status { font-size: 0.9rem; color: #333; margin-top: 8px; font-style: italic; }
+    .status.err { color: #800; font-style: normal; }
+    .formulas {
+      border: 1px solid #000;
+      padding: 14px 16px 10px;
+      margin-bottom: 14px;
+      font-size: 0.95rem;
+    }
+    .formulas .katex-display { margin: 0.45em 0; overflow-x: auto; }
+    .formulas p { margin: 0 0 8px; }
+    pre.results {
+      margin: 0;
+      padding: 12px 0 0;
+      border-top: 1px solid #ccc;
+      white-space: pre-wrap;
+      font: 13px/1.5 "Courier New", Courier, monospace;
+    }
+    .foot {
+      margin-top: 36px;
+      padding-top: 12px;
+      border-top: 1px solid #ccc;
+      font-size: 0.85rem;
+      color: #555;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Условные энтропии двух зависимых систем</h1>
+    <p class="meta">БДЗ, задание 2. Вход: матрица $p_{ij} = P(x_i, y_j)$, $\sum_{i,j} p_{ij} = 1$.</p>
+
+    <section>
+      <h2>Входные данные</h2>
+      <div class="controls">
+        <label>строк $m$ = <input type="number" id="rows" min="1" max="12" value="2"></label>
+        <label>столбцов $n$ = <input type="number" id="cols" min="1" max="12" value="2"></label>
+        <button type="button" id="resizeBtn">изменить размер</button>
+        <button type="button" id="ex1">пример 2×2</button>
+        <button type="button" id="ex2">независимые $X$, $Y$</button>
+        <button type="button" class="em" id="calcBtn">рассчитать</button>
+      </div>
+      <div id="matrixWrap"></div>
+      <div class="status" id="status"></div>
+    </section>
+
+    <section>
+      <h2>Формулы</h2>
+      <div class="formulas" id="formulas">
+        <p>Маргинальные вероятности:</p>
+        \[ p(x_i) = \sum_j p_{ij}, \qquad p(y_j) = \sum_i p_{ij}. \]
+
+        <p>Совместная и маргинальные энтропии:</p>
+        \[ H(X,Y) = -\sum_{i,j} p_{ij} \log_2 p_{ij}, \]
+        \[ H(X) = -\sum_i p(x_i) \log_2 p(x_i), \qquad H(Y) = -\sum_j p(y_j) \log_2 p(y_j). \]
+
+        <p>Условные вероятности и <em>частные</em> условные энтропии:</p>
+        \[ p(x_i \mid y_j) = \frac{p_{ij}}{p(y_j)}, \qquad
+           H(X \mid y_j) = -\sum_i p(x_i \mid y_j) \log_2 p(x_i \mid y_j). \]
+
+        <p><em>Полная</em> условная энтропия:</p>
+        \[ H(X \mid Y) = \sum_j p(y_j)\, H(X \mid y_j). \]
+
+        <p>Аналогично определяются $H(Y \mid x_i)$ и $H(Y \mid X)$. Взаимная информация:</p>
+        \[ I(X;Y) = H(X) - H(X \mid Y) = H(Y) - H(Y \mid X). \]
+      </div>
+    </section>
+
+    <section>
+      <h2>Результаты</h2>
+      <pre class="results" id="output">—</pre>
+    </section>
+
+    <p class="foot">Исходный код: index.html, entropy.c</p>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      renderMathInElement(document.body, {
+        delimiters: [
+          { left: '$$', right: '$$', display: true },
+          { left: '\\[', right: '\\]', display: true },
+          { left: '$', right: '$', display: false }
+        ],
+        throwOnError: false
+      });
+    });
+
+    const EPS = 1e-12;
+
+    function log2(x) { return Math.log(x) / Math.LN2; }
+
+    function entropy(probs) {
+      let h = 0;
+      for (const p of probs) if (p > EPS) h -= p * log2(p);
+      return h;
+    }
+
+    function fmt(x) { return x.toFixed(6); }
+
+    function readMatrix() {
+      const m = +document.getElementById('rows').value;
+      const n = +document.getElementById('cols').value;
+      const joint = [];
+      for (let i = 0; i < m; i++) {
+        joint[i] = [];
+        for (let j = 0; j < n; j++) {
+          const el = document.querySelector(`input[data-i="${i}"][data-j="${j}"]`);
+          const v = parseFloat(el.value.replace(',', '.'));
+          if (Number.isNaN(v) || v < 0) throw new Error(`ошибка в p[${i + 1}][${j + 1}]`);
+          joint[i][j] = v;
+        }
+      }
+      return { m, n, joint };
+    }
+
+    function buildMatrixUI(values) {
+      const m = +document.getElementById('rows').value;
+      const n = +document.getElementById('cols').value;
+      const wrap = document.getElementById('matrixWrap');
+      let html = '<table class="matrix"><thead><tr><th></th>';
+      for (let j = 0; j < n; j++) html += `<th>y${j + 1}</th>`;
+      html += '</tr></thead><tbody>';
+      for (let i = 0; i < m; i++) {
+        html += `<tr><th>x${i + 1}</th>`;
+        for (let j = 0; j < n; j++) {
+          const v = values?.[i]?.[j] ?? (1 / (m * n)).toFixed(4);
+          html += `<td><input type="text" data-i="${i}" data-j="${j}" value="${v}"></td>`;
+        }
+        html += '</tr>';
+      }
+      html += '</tbody></table>';
+      wrap.innerHTML = html;
+    }
+
+    function calculate() {
+      const status = document.getElementById('status');
+      const output = document.getElementById('output');
+      status.textContent = '';
+      status.className = 'status';
+      try {
+        const { m, n, joint } = readMatrix();
+        let sum = 0;
+        for (let i = 0; i < m; i++)
+          for (let j = 0; j < n; j++) sum += joint[i][j];
+
+        status.textContent = Math.abs(sum - 1) > 1e-4
+          ? `сумма p_ij = ${sum.toFixed(8)} (ожидается 1)`
+          : `сумма p_ij = ${sum.toFixed(8)}`;
+
+        const px = Array(m).fill(0);
+        const py = Array(n).fill(0);
+        for (let i = 0; i < m; i++)
+          for (let j = 0; j < n; j++) {
+            px[i] += joint[i][j];
+            py[j] += joint[i][j];
+          }
+
+        let hJoint = 0;
+        for (let i = 0; i < m; i++)
+          for (let j = 0; j < n; j++)
+            if (joint[i][j] > EPS) hJoint -= joint[i][j] * log2(joint[i][j]);
+
+        const hx = entropy(px);
+        const hy = entropy(py);
+
+        let out = 'P(x_i):\n';
+        px.forEach((p, i) => { out += `  p(x_${i + 1}) = ${fmt(p)}\n`; });
+        out += 'P(y_j):\n';
+        py.forEach((p, j) => { out += `  p(y_${j + 1}) = ${fmt(p)}\n`; });
+
+        out += `\nH(X,Y) = ${fmt(hJoint)} бит\n`;
+        out += `H(X)   = ${fmt(hx)} бит\n`;
+        out += `H(Y)   = ${fmt(hy)} бит\n`;
+
+        out += '\nH(X | y_j):\n';
+        const hxGivenY = Array(n).fill(0);
+        for (let j = 0; j < n; j++) {
+          if (py[j] <= EPS) {
+            out += `  y_${j + 1}: не определена\n`;
+            continue;
+          }
+          const cond = px.map((_, i) => joint[i][j] / py[j]);
+          hxGivenY[j] = entropy(cond);
+          out += `  H(X | y_${j + 1}) = ${fmt(hxGivenY[j])} бит\n`;
+        }
+
+        let hxGivenYfull = 0;
+        for (let j = 0; j < n; j++)
+          if (py[j] > EPS) hxGivenYfull += py[j] * hxGivenY[j];
+        out += `\nH(X | Y) = ${fmt(hxGivenYfull)} бит\n`;
+
+        out += '\nH(Y | x_i):\n';
+        const hyGivenX = Array(m).fill(0);
+        for (let i = 0; i < m; i++) {
+          if (px[i] <= EPS) {
+            out += `  x_${i + 1}: не определена\n`;
+            continue;
+          }
+          const cond = py.map((_, j) => joint[i][j] / px[i]);
+          hyGivenX[i] = entropy(cond);
+          out += `  H(Y | x_${i + 1}) = ${fmt(hyGivenX[i])} бит\n`;
+        }
+
+        let hyGivenXfull = 0;
+        for (let i = 0; i < m; i++)
+          if (px[i] > EPS) hyGivenXfull += px[i] * hyGivenX[i];
+        out += `\nH(Y | X) = ${fmt(hyGivenXfull)} бит\n`;
+
+        out += `\nI(X;Y) = ${fmt(hx - hxGivenYfull)} бит\n`;
+
+        output.textContent = out;
+      } catch (e) {
+        status.textContent = e.message;
+        status.className = 'status err';
+        output.textContent = '—';
+      }
+    }
+
+    document.getElementById('resizeBtn').addEventListener('click', () => buildMatrixUI());
+    document.getElementById('calcBtn').addEventListener('click', calculate);
+    document.getElementById('ex1').addEventListener('click', () => {
+      document.getElementById('rows').value = 2;
+      document.getElementById('cols').value = 2;
+      buildMatrixUI([[0.4, 0.1], [0.2, 0.3]]);
+      calculate();
+    });
+    document.getElementById('ex2').addEventListener('click', () => {
+      document.getElementById('rows').value = 2;
+      document.getElementById('cols').value = 2;
+      buildMatrixUI([[0.5, 0], [0, 0.5]]);
+      calculate();
+    });
+
+    buildMatrixUI([[0.4, 0.1], [0.2, 0.3]]);
+    calculate();
+  </script>
+</body>
+</html>
